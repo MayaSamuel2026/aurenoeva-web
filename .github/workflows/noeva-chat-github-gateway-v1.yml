@@ -39,12 +39,6 @@ jobs:
           if not repo.startswith(owner):raise SystemExit("repository_owner_denied")
           # Routes never permit shell supplied by requests.
           ALLOWED={
-            "noeva-core":{
-              "core-regression":(378270126,".github/workflows/core-p0-execution-readiness-ci.yml","qualify","main",{}),
-              "core-all-tests":(362002781,".github/workflows/qualification.yml","qualify","main",{}),
-              "vantage-entitlements":(377818280,".github/workflows/vantage-m4-entitlement-authority-qualification.yml","qualify","main",{}),
-              "aegis-bundle":(375322139,".github/workflows/aegis-direct-bundle-once.yml","qualify","main",{})
-            },
             "noeva-systems-web":{},
             "packlightbaby-web":{
               "packlightbaby-release":(0,".github/workflows/project95-release.yml","release","project95-canonical",{"product":"packlightbaby","deploy":"true"}),
