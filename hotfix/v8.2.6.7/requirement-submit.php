@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/_form_common.php';
-require __DIR__ . '/_core_bridge.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { aur_json(['ok'=>false,'error'=>'method'],405); }
 if (!aur_same_origin_ok()) { aur_json(['ok'=>false,'error'=>'origin'],403); }
@@ -100,10 +99,10 @@ $contract=[
     ],
     'selected_products'=>$selectedParts,
     'authority'=>[
-        'catalogue'=>'NOEVA_CORE_CANONICAL_PRODUCTS',
-        'operations'=>'NOEVA_CORE_OPERATIONS_PROJECT50',
-        'compliance'=>'NOEVA_CORE_COMPLIANCE_PROJECT80',
-        'transactions'=>'NOEVA_CORE_TRANSACTIONS_PROJECT90'
+        'catalogue'=>'AURENOEVA_OWNED_CATALOGUE',
+        'operations'=>'AURENOEVA_PRIVATE_PROCUREMENT',
+        'compliance'=>'AURENOEVA_LEGAL_REVIEW',
+        'transactions'=>'AURENOEVA_REVIEW_REQUIRED'
     ],
     'orchestration'=>[
         'operations'=>[
@@ -126,7 +125,10 @@ $fingerprintPayload=$contract;
 unset($fingerprintPayload['contract_id'],$fingerprintPayload['reference'],$fingerprintPayload['created_at']);
 $contract['idempotency_key']='aurenoeva:'.hash('sha256',json_encode($fingerprintPayload,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
 
-$core=aur_core_requirement_binding($contract);
+// Retain the historical response keys for clients, but never submit buyer data to retired CORE.
+$core=['bound'=>false,'status'=>'RETIRED','case_id'=>null,
+    'compliance_state'=>'NOT_EVALUATED','transaction_state'=>'NOT_CREATED',
+    'applicability_manifest_ref'=>null,'transaction_id'=>null];
 
 $ledgerCaptured=aur_enquiry_ledger_append([
     'event'=>'REQUIREMENT_CAPTURED',
@@ -199,7 +201,7 @@ if ($selectedParts) {
 }
 
 // Keep the email notification deliberately concise. The complete structured
-// Requirement Contract is already retained by NOEVA CORE; duplicating the full
+// Requirement Contract is already retained in the private AURENOEVA ledger; duplicating the full
 // JSON contract in the email materially hurts deliverability and is unnecessary.
 $subject='Aurenoeva procurement enquiry — '.$reference;
 $body="New Aurenoeva procurement enquiry\n"
@@ -221,8 +223,7 @@ $body="New Aurenoeva procurement enquiry\n"
     ."Evidence requested: ".($evidence!==''?$evidence:'None specified')."\n\n"
     ."Selected catalogue parts:\n{$selectedText}\n\n"
     ."Requirement / notes:\n".($requirement!==''?$requirement:'Not specified')."\n\n"
-    ."NOEVA CORE: ".($core['bound']?'BOUND':'DEFERRED')." (".$core['status'].")\n"
-    ."Operations case: ".($core['case_id']?:'Not yet bound')."\n"
+    ."Operations case: ".$privateCase['reference']."\n"
     ."Submitted: ".gmdate('Y-m-d H:i:s')." UTC\n";
 
 $mailSent=aur_send($subject,$body,$email);
@@ -237,7 +238,7 @@ $ledgerDelivery=aur_enquiry_ledger_append([
 ]);
 
 
-// A CORE record is not the same thing as a delivered mailbox notification.
+// A private case is not the same thing as a delivered mailbox notification.
 // Never show the buyer a generic "Sent" state when the mail transport failed.
 if (!$mailSent) {
     aur_json([

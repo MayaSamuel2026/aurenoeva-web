@@ -22,4 +22,13 @@ if (!aur_enquiry_ledger_append([
     exit(1);
 }
 
-echo "PASS Aurenoeva revenue-loop bridge\n";
+$path=getenv('AURENOEVA_ENQUIRY_LEDGER_DIR').'/requirements-'.gmdate('Y-m').'.jsonl';
+$rows=array_map(fn($line)=>json_decode($line,true,512,JSON_THROW_ON_ERROR),file($path,FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES));
+$events=array_column($rows,'event');
+$revenue=array_values(array_filter($events,fn($e)=>$e['event']==='REVENUE_EVENT'));
+if(count($rows)!==3 || count($revenue)!==2 ||
+    $revenue[0]['revenue_event']['event_type']!=='RECOMMENDATION_SHOWN' ||
+    $revenue[1]['revenue_event']['event_type']!=='ENQUIRY_SUBMITTED') {
+    throw new RuntimeException('local_revenue_ledger_contract_failed');
+}
+echo "PASS Aurenoeva local revenue ledger\n";

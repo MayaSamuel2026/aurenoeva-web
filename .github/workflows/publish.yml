@@ -138,14 +138,10 @@ jobs:
           cp hotfix/v7.3/privacy.html "$RUNNER_TEMP/source/site/privacy.html"
           cp hotfix/v7.3/cookies.html "$RUNNER_TEMP/source/site/cookies.html"
 
-      - name: Apply V7.4 live CORE binding adapter
+      - name: Apply historical V7.4 navigation assets
         shell: bash
         run: |
           set -euo pipefail
-          cp hotfix/v7.4/_core_bridge.php "$RUNNER_TEMP/source/site/_core_bridge.php"
-          cp hotfix/v7.4/core-health.php "$RUNNER_TEMP/source/site/core-health.php"
-          cp hotfix/v7.4/catalogue-search.php "$RUNNER_TEMP/source/site/catalogue-search.php"
-          cp hotfix/v7.4/requirement-submit.php "$RUNNER_TEMP/source/site/requirement-submit.php"
           cp hotfix/v7.4/site.js "$RUNNER_TEMP/source/site/assets/js/site.js"
           while IFS= read -r -d '' f; do
             sed -i 's#assets/js/site.js\([?][^"]*\)\?#assets/js/site.js?v=7.4.1#g' "$f"
@@ -255,12 +251,7 @@ jobs:
         run: |
           set -euo pipefail
           cp hotfix/v8.2.6.9/_form_common.php "$RUNNER_TEMP/source/site/_form_common.php"
-          cp hotfix/v8.2.6.9/catalogue-search.php "$RUNNER_TEMP/source/site/catalogue-search.php"
           grep -q "aur_revenue_event_from_ledger" "$RUNNER_TEMP/source/site/_form_common.php"
-          grep -q "RECOMMENDATION_SHOWN" "$RUNNER_TEMP/source/site/catalogue-search.php"
-          grep -q "https://noeva-core.179-198-203-247.nip.io" "$RUNNER_TEMP/source/site/_core_bridge.php"
-          grep -q "/api/public/v1/revenue/event" "$RUNNER_TEMP/source/site/_form_common.php"
-          grep -q "Origin: https://aurenoeva.com" "$RUNNER_TEMP/source/site/_core_bridge.php"
           grep -q "function aur_local_mail_from" "$RUNNER_TEMP/source/site/_form_common.php"
           grep -q "\\.main-hosting\\.eu" "$RUNNER_TEMP/source/site/_form_common.php"
 
@@ -287,7 +278,13 @@ jobs:
           php -l "$RUNNER_TEMP/source/site/catalogue_local.php"
           grep -q 'RECOMMENDATION_SHOWN' "$RUNNER_TEMP/source/site/catalogue-search.php"
           grep -q 'aur_catalogue_snapshot_search' "$RUNNER_TEMP/source/site/catalogue-search.php"
-          # Requirement intake, email and operations-case endpoints stay unchanged.
+          # No retired bridge is published. Preserve local intake, mail and case handling.
+          rm -f "$RUNNER_TEMP/source/site/_core_bridge.php" "$RUNNER_TEMP/source/site/core-health.php"
+          ! grep -Eq 'aur_core_search|_core_bridge.php' "$RUNNER_TEMP/source/site/catalogue-search.php"
+          ! grep -Eq 'aur_core_requirement_binding|_core_bridge.php' "$RUNNER_TEMP/source/site/requirement-submit.php"
+          ! grep -Eq 'noeva-core\\.|AURENOEVA_CORE_API_' "$RUNNER_TEMP/source/site/_form_common.php"
+          php -l "$RUNNER_TEMP/source/site/catalogue-search.php"
+          php -l "$RUNNER_TEMP/source/site/requirement-submit.php"
 
       - name: Install snapshot-backed public product counter
         shell: bash
@@ -519,21 +516,6 @@ jobs:
             php -l "$f"
           done < <(find "$RUNNER_TEMP/source/site" -type f -name '*.php' -print0)
 
-      - name: Qualify V7.4 CORE bridge contract
-        shell: bash
-        run: |
-          set -euo pipefail
-          php -S 127.0.0.1:18741 hotfix/v7.4/tests/mock_core_router.php >"$RUNNER_TEMP/aur-core-mock.log" 2>&1 &
-          MOCK_PID=$!
-          trap 'kill "$MOCK_PID" 2>/dev/null || true' EXIT
-          for i in {1..20}; do
-            if php -r 'exit(@file_get_contents("http://127.0.0.1:18741/api/health")===false?1:0);'; then break; fi
-            sleep 0.25
-          done
-          php hotfix/v7.4/tests/core_bridge_test.php
-          kill "$MOCK_PID" 2>/dev/null || true
-          trap - EXIT
-
       - name: Qualify V8.2.6.8 cache-safe navigation checkpoint
         shell: bash
         run: |
@@ -600,7 +582,7 @@ jobs:
           grep -q 'Procurement gets interesting when the easy answers run out.' "$RUNNER_TEMP/source/site/about.html"
           grep -q 'Software does the machine work. People do the procurement work.' "$RUNNER_TEMP/source/site/about.html"
           grep -q 'Not a marketplace. Not another inventory catalogue.' "$RUNNER_TEMP/source/site/about.html"
-          grep -q 'Built on NOEVA CORE' "$RUNNER_TEMP/source/site/about.html"
+          grep -q 'Independent procurement intelligence' "$RUNNER_TEMP/source/site/about.html"
           grep -q 'data-contact-form' "$RUNNER_TEMP/source/site/about.html"
           grep -q 'action="contact-submit.php"' "$RUNNER_TEMP/source/site/about.html"
           grep -q 'info@aurenoeva.com' "$RUNNER_TEMP/source/site/about.html"
@@ -722,24 +704,12 @@ jobs:
 
           echo "V8.2.6.8 compact sectors + cache-safe unified navigation + requirement mail qualification: PASS"
 
-      - name: Qualify V8.2.6.9 minimum revenue loop
+      - name: Qualify local private revenue ledger
         shell: bash
         run: |
           set -euo pipefail
-          php -S 127.0.0.1:18742 hotfix/v8.2.6.9/tests/mock_revenue_router.php >"$RUNNER_TEMP/aur-revenue-mock.log" 2>&1 &
-          MOCK_PID=$!
-          trap 'kill "$MOCK_PID" 2>/dev/null || true' EXIT
-          for i in {1..20}; do
-            if php -r 'exit(@file_get_contents("http://127.0.0.1:18742/health")===false?1:0);'; then break; fi
-            sleep 0.25
-          done
-          AURENOEVA_REVENUE_LOOP_URL="http://127.0.0.1:18742/api/internal/v1/revenue-loop/event" \
           AURENOEVA_ENQUIRY_LEDGER_DIR="$RUNNER_TEMP/aur-revenue-ledger" \
           php hotfix/v8.2.6.9/tests/revenue_loop_test.php
-          test -s "$RUNNER_TEMP/aur-revenue-ledger/requirements-$(date -u +%Y-%m).jsonl"
-          kill "$MOCK_PID" 2>/dev/null || true
-          trap - EXIT
-          echo "V8.2.6.9 minimum revenue-loop qualification: PASS"
 
       - name: Add registered proprietor to AURENOEVA legal imprint
         shell: bash
@@ -887,6 +857,23 @@ jobs:
           grep -q 'en/catalogue' "$RUNNER_TEMP/source/site/.htaccess"
           # Original homepage, categories, basket, supplier RFQs and staff dashboard remain untouched.
 
+      - name: Verify live independent catalogue before retiring fallback
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import json, urllib.request
+          def get(path):
+              req=urllib.request.Request('https://aurenoeva.com/'+path,headers={'Cache-Control':'no-cache'})
+              with urllib.request.urlopen(req,timeout=40) as response:
+                  return json.load(response)
+          count=get('catalogue-count.php')
+          assert count.get('ok') and count.get('searchable_parts',0)>0 and count.get('snapshot_updated_at_utc')
+          search=get('catalogue-search.php?q=Siemens')
+          assert search.get('ok') and search.get('available') and search.get('source')=='AURENOEVA_OWNED_CATALOGUE'
+          print('AURENOEVA_OWNED_CATALOGUE_PREFLIGHT=PASS')
+          PY
+
       - name: Build clean production branch
         shell: bash
         run: |
@@ -929,6 +916,11 @@ jobs:
             if [[ "$VERSION" == *"$GITHUB_SHA" ]] \
               && printf '%s\n' "$HEADERS" | tr -d '\r' | grep -qi '^x-aurenoeva-catalogue-bulk: atomic-snapshot-v1$' \
               && printf '%s' "$STATUS" | python3 -c 'import json,sys;d=json.load(sys.stdin);assert d.get("ok") is True and d.get("searchable_parts",0)>0 and d.get("snapshot_updated_at_utc")'; then
+              SEARCH=$(curl -fsS --max-time 40 -H 'Cache-Control: no-cache' "https://aurenoeva.com/catalogue-search.php?q=Siemens&release=${GITHUB_SHA}" || true)
+              if ! printf '%s' "$SEARCH" | python3 -c 'import json,sys;d=json.load(sys.stdin);assert d.get("ok") and d.get("available") and d.get("source")=="AURENOEVA_OWNED_CATALOGUE"'; then
+                echo "::error::Independent catalogue search readback failed."
+                exit 1
+              fi
               echo "AURENOEVA_EXACT_LIVE_RELEASE_AND_STATUS=PASS"
               exit 0
             fi
