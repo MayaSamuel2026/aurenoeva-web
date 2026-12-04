@@ -44,6 +44,7 @@ on:
       - 'hotfix/v8.2.6.5/site.js'
       - 'hotfix/de-language-refinement/apply.py'
       - 'tests/test_catalogue_publish.py'
+      - 'tests/test_catalogue_selective_publish.py'
       - 'tests/test_catalogue_harvester.py'
       - 'tests/test_catalogue_onergys_coverage.py'
       - 'tools/catalogue_prices.py'

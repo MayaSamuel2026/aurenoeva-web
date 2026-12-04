@@ -1,4 +1,5 @@
 """Regression protection for streaming catalogue export and selective publication."""
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch, Mock
 import json
@@ -32,7 +33,7 @@ def make_database(path: Path, count: int = 805) -> None:
             VALUES (?,?,?,?,?,?,?,1)""", (
                 first_id, "manufacturer.example", "Example Medical",
                 "https://manufacturer.example/XM-00000", "EUR", 3499.0,
-                "2026-11-12T00:00:00Z"))
+                datetime.now(timezone.utc).isoformat()))
         db.commit()
 
 
