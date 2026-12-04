@@ -242,19 +242,8 @@ function aur_send(string $subject, string $body, string $replyTo): bool {
 
 
 
-function aur_revenue_loop_url(): string {
-    $exact = trim((string)(getenv('AURENOEVA_REVENUE_LOOP_URL') ?: ''));
-    if ($exact !== '') { return $exact; }
-    $base = rtrim(trim((string)(getenv('AURENOEVA_CORE_BASE_URL') ?: 'https://noeva-core.179-198-203-247.nip.io')), '/');
-    return $base === '' ? '' : $base . '/api/public/v1/revenue/event';
-}
-
 function aur_revenue_event(array $event): bool {
     if (getenv('AURENOEVA_FORM_TEST_MODE') === '1') { return true; }
-
-    $url = aur_revenue_loop_url();
-    if ($url === '' || !preg_match('#^https?://#i', $url)) { return false; }
-
     $payload = array_merge([
         'event_type'=>'ENQUIRY_SUBMITTED',
         'vertical'=>'aurenoeva',
@@ -263,55 +252,9 @@ function aur_revenue_event(array $event): bool {
         'occurred_at'=>gmdate(DATE_ATOM),
         'metadata'=>[]
     ], $event);
-
-    $headers = [
-        'Accept: application/json',
-        'Content-Type: application/json',
-        'Origin: https://aurenoeva.com'
-    ];
-    $token = trim((string)(getenv('AURENOEVA_CORE_API_TOKEN') ?: ''));
-    if ($token !== '') { $headers[] = 'Authorization: Bearer ' . str_replace(["\r","\n"], '', $token); }
-    $key = trim((string)(getenv('AURENOEVA_CORE_API_KEY') ?: ''));
-    if ($key !== '') { $headers[] = 'X-NOEVA-API-Key: ' . str_replace(["\r","\n"], '', $key); }
-
-    $raw = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    if ($raw === false) { return false; }
-
-    $ok = false;
-    if (function_exists('curl_init')) {
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER=>true,
-            CURLOPT_FOLLOWLOCATION=>false,
-            CURLOPT_CONNECTTIMEOUT_MS=>1200,
-            CURLOPT_TIMEOUT_MS=>2200,
-            CURLOPT_HTTPHEADER=>$headers,
-            CURLOPT_POST=>true,
-            CURLOPT_POSTFIELDS=>$raw,
-            CURLOPT_USERAGENT=>'Aurenoeva-Revenue-Loop/1.0'
-        ]);
-        $response = curl_exec($ch);
-        $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        $ok = is_string($response) && $status >= 200 && $status < 300;
-        curl_close($ch);
-    } else {
-        $ctx = stream_context_create(['http'=>[
-            'method'=>'POST',
-            'timeout'=>2.2,
-            'ignore_errors'=>true,
-            'header'=>implode("\r\n", $headers) . "\r\n",
-            'content'=>$raw
-        ]]);
-        $response = @file_get_contents($url, false, $ctx);
-        $status = 0;
-        if (isset($http_response_header[0]) && preg_match('/\s(\d{3})\s/', $http_response_header[0], $m)) { $status=(int)$m[1]; }
-        $ok = is_string($response) && $status >= 200 && $status < 300;
-    }
-
-    if (!$ok) {
-        error_log('Aurenoeva revenue-loop event delivery deferred.');
-    }
-    return $ok;
+    // Reuse the private enquiry ledger; REVENUE_EVENT is not a capture event,
+    // so the capture hook cannot recurse or duplicate the original enquiry.
+    return aur_enquiry_ledger_append(['event'=>'REVENUE_EVENT','revenue_event'=>$payload]);
 }
 
 function aur_revenue_event_from_ledger(array $event): void {
@@ -383,7 +326,7 @@ function aur_enquiry_ledger_append(array $event): bool {
     }
 
     // Revenue-loop delivery is deliberately fail-soft: the buyer-facing
-    // enquiry remains valid even if CORE measurement is temporarily offline.
+    // enquiry remains valid even if local measurement recording fails.
     aur_revenue_event_from_ledger($event);
     return true;
 }
