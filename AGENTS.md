@@ -27,3 +27,13 @@ Recurring crawler, queue, publication or monitoring failures are **architectural
 
 Do not repeatedly extend hard-coded domain blacklists, reorder output fields to satisfy fragile parsers, increase queue/retry limits to conceal poor source quality, or rebuild the whole application without an evidence-backed reason. Preserve the canonical SQLite catalogue, existing product history, RFQ cases, supplier evidence and independent Hostinger runtime. Prefer a bounded replacement of the faulty component over a second crawler, database, orchestration layer or new paid infrastructure. A successful CI run is not production proof; require live VPS run, source yield, queue/error distribution and website publication readback. Keep the existing qualified release, independent recovery and rollback protections.
 
+## ED-51 — Progressive Preservation (owner-approved 11 December 2026)
+
+Binding under the Universal Engineering Principle and ED-50. Each change extends the maintained product without losing previously approved behavior. An explicit approved replacement supersedes its legacy behavior, not unrelated functionality.
+
+- Reconcile the candidate with the actual installed revision and approved pending changes; do not overwrite newer features, approved designs, translations, permissions or data with stale source.
+- Change the smallest coherent owned component and real dependencies. Keep independent products and releases; do not introduce a mandatory central runtime or competing implementation.
+- Update affected tests/fixtures alongside the feature; assert the new behavior and relevant existing behavior, including authorization and isolation. Repair obsolete expectations, not by masking failures. Unrelated assurance remains independent under ED-50.
+- Retire replaced implementations, routes and tests after the replacement works; preserve Git history and recovery. Serialize only conflicting writes, coalesce only proven cumulative pending revisions, refuse stale overwrites except deliberate scoped recovery, and reuse artifacts only with matching integrity and inputs.
+- Preserve verified recoverable code/config and customer data; never restore stale customer data to recover code. Verify actual installed revision and affected journeys, record evidence, and distinguish deployed from verified.
+- No additional gates, global mandatory tests, approvals, orchestration, frameworks or reporting systems. Use existing tools and publishers. Full maintained directive: https://github.com/MayaSamuel2026/noeva-systems-web/blob/main/docs/NOEVA_ENGINEERING_DIRECTIVES.md.
